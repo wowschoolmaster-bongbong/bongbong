@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2026 봉담초 스승의 날 체육연수</title>
     <link href="googleapis.com" rel="stylesheet">
+    <!-- 폭죽 라이브러리 및 Firebase 라이브러리 추가 -->
     <script src="jsdelivr.net"></script>
+    <script src="gstatic.com"></script>
+    <script src="gstatic.com"></script>
     <style>
         :root {
             --rpg-red: #ff4d4d; --rpg-gold: #ffcc00; --rpg-blue: #3498db;
@@ -18,6 +21,7 @@
             margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
         }
 
+        /* ① 헤더 */
         .header { background: #000; border-bottom: 3px solid var(--rpg-gold); padding: 10px 30px; flex-shrink: 0; }
         .status-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
         .hp-bar-bg { width: 250px; height: 18px; background: #333; border-radius: 20px; overflow: hidden; border: 2px solid #eee; }
@@ -26,56 +30,55 @@
         .tabs { display: flex; gap: 8px; justify-content: center; }
         .tab-btn {
             background: #333; color: #888; border: none; padding: 12px 25px; border-radius: 15px 15px 0 0;
-            cursor: pointer; font-family: 'Jua'; font-size: 1.25rem; transition: 0.2s;
+            cursor: pointer; font-family: 'Jua'; font-size: 1.3rem; transition: 0.2s;
         }
-        .tab-btn.active { background: var(--rpg-blue); color: white; transform: translateY(-2px); box-shadow: 0 -4px 10px rgba(52,152,219,0.3); }
+        .tab-btn.active { background: var(--rpg-blue); color: white; transform: translateY(-2px); }
 
+        /* ② 배틀 필드 */
         .battle-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; padding: 15px 25px; min-height: 0; }
 
         .char-card {
-            background: var(--rpg-card); border-radius: 30px; border: 3px solid #444;
+            background: var(--rpg-card); border-radius: 30px; border: 3px solid #555;
             padding: 15px; display: flex; flex-direction: column; align-items: center; position: relative;
             justify-content: space-between; min-height: 0;
         }
-        .char-card.mvp { border-color: var(--rpg-gold); box-shadow: 0 0 25px var(--rpg-gold); border-width: 4px; }
+        .char-card.mvp { border-color: var(--rpg-gold); box-shadow: 0 0 20px var(--rpg-gold); border-width: 4px; }
 
+        /* 팀 이름 애니메이션 (살랑살랑 부유 효과) */
         @keyframes teamNameFloat {
             0% { transform: translateY(0); }
-            50% { transform: translateY(-7px); }
+            50% { transform: translateY(-8px); }
             100% { transform: translateY(0); }
         }
 
         .team-name { 
-            font-size: 1.35rem !important; font-weight: 800; color: #fff; 
+            font-size: 1.3rem !important; font-weight: bold; color: #fff; 
             text-align: center; line-height: 1.3; height: 2.8em; display: flex; align-items: center; 
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
             animation: teamNameFloat 2.5s infinite ease-in-out;
         }
 
-        .score-num { font-size: 4.8rem; color: var(--rpg-gold); font-family: 'Black Han Sans'; line-height: 1; margin: 0; text-shadow: 3px 3px 0 rgba(0,0,0,0.5); }
-        .score-detail { font-size: 1rem; color: #ddd; background: rgba(0,0,0,0.5); padding: 7px 15px; border-radius: 15px; border: 1.5px solid #555; width: 95%; text-align: center; font-weight: bold; }
+        .score-num { font-size: 4.5rem; color: var(--rpg-gold); font-family: 'Black Han Sans'; line-height: 1; margin: 5px 0; }
+        .score-detail { font-size: 1rem; color: #ddd; background: rgba(0,0,0,0.5); padding: 8px 15px; border-radius: 15px; border: 1.5px solid #555; width: 95%; text-align: center; font-weight: bold; }
 
-        .exp-bar-bg { width: 100%; height: 22px; background: #222; border-radius: 11px; overflow: hidden; border: 2px solid #666; margin: 8px 0; }
+        .exp-bar-bg { width: 100%; height: 22px; background: #222; border-radius: 11px; overflow: hidden; border: 2px solid #666; margin: 10px 0; }
         .exp-bar-fill { height: 100%; background: var(--rpg-blue); border-radius: inherit; width: 0%; transition: width 0.3s; }
 
+        /* ③ 푸터 */
         .footer { height: 75px; background: #000; border-top: 3px solid var(--rpg-gold); display: flex; align-items: center; padding: 0 40px; justify-content: space-between; flex-shrink: 0; }
-        #notice { font-size: 1.5rem !important; color: #fff !important; font-weight: bold; text-shadow: 1px 1px 2px black; }
+        #notice { font-size: 1.5rem !important; color: #fff !important; font-weight: bold; flex: 1; }
 
         .btn-group { display: flex; gap: 6px; width: 100%; }
-        .btn-action { flex: 1; padding: 12px; border: none; border-radius: 15px; font-family: 'Jua'; cursor: pointer; color: white; background: #444; font-size: 1.2rem; font-weight: bold; }
-        .btn-plus { background: var(--rpg-blue); box-shadow: 0 4px 0 #2471a3; }
-        .btn-action:active { transform: translateY(3px); box-shadow: none; }
+        .btn-action { flex: 1; padding: 12px; border: none; border-radius: 15px; font-family: 'Jua'; cursor: pointer; color: white; background: #444; font-size: 1.2rem; }
+        .btn-plus { background: var(--rpg-blue); }
+        .system-btn { background: #222; color: #666; border: 1px solid #444; padding: 5px 15px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
 
-        .system-btn { background: #333; color: #999; border: 1px solid #555; padding: 6px 15px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+        .mvp-mark { position: absolute; top: 10px; right: 10px; background: var(--rpg-gold); color: black; padding: 6px 15px; border-radius: 12px; font-weight: bold; display: none; font-size: 1.1rem; border: 2px solid white; z-index: 10; }
+        .char-card.mvp .mvp-mark { display: block; animation: bounce 0.5s infinite alternate; }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-4px); } }
 
-        .mvp-mark { position: absolute; top: 12px; right: 12px; background: var(--rpg-gold); color: black; padding: 7px 18px; border-radius: 12px; font-weight: bold; display: none; font-size: 1.1rem; border: 2px solid white; z-index: 10; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
-        .char-card.mvp .mvp-mark { display: block; animation: bounce 0.6s infinite alternate; }
-        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-
-        .rank-board { background: rgba(0,0,0,0.65); border: 3px solid var(--rpg-blue); justify-content: flex-start !important; padding: 20px !important; }
-        .rank-item { display: flex; justify-content: space-between; width: 100%; padding: 7px 0; border-bottom: 1px solid #444; font-size: 1.35rem; font-weight: 800; }
-        .medal-badge { color: var(--rpg-gold); display: block; margin-top: 5px; font-weight: bold; font-size: 1rem; text-shadow: 1px 1px 2px black; }
-        
+        .rank-board { background: rgba(0,0,0,0.6); border: 3px solid var(--rpg-blue); justify-content: flex-start !important; }
+        .rank-item { display: flex; justify-content: space-between; width: 100%; padding: 6px 0; border-bottom: 1px solid #444; font-size: 1.3rem; font-weight: bold; }
+        .medal-badge { color: var(--rpg-gold); display: block; margin-top: 5px; font-weight: bold; font-size: 1rem; }
         #loading-msg { grid-column: span 4; text-align: center; padding-top: 100px; font-size: 2rem; color: var(--rpg-gold); }
     </style>
 </head>
@@ -102,21 +105,28 @@
 </div>
 
 <div class="battle-grid" id="main-grid">
-    <div id="loading-msg">⚔️ 용사들의 데이터를 불러오는 중... ⚔️</div>
+    <div id="loading-msg">⚔️ 실시간 전장 데이터를 동기화 중입니다... ⚔️</div>
 </div>
 
 <div class="footer">
     <div id="notice">📜 퀘스트 시작: [제기차기] - 제기에 마법을 걸어보세요! 신들린 발놀림이 필요합니다.</div>
     <div class="admin-controls">
-        <button class="system-btn" onclick="saveData()">💾 저장</button>
-        <button class="system-btn" onclick="resetData()">🔄 리셋</button>
+        <button class="system-btn" onclick="resetData()">🔄 전면 리셋</button>
     </div>
 </div>
 
 <script>
+    // ① 보내주신 Firebase 주소 연동 세팅
+    const firebaseConfig = {
+        databaseURL: "https://bongbongbong-74988-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
     const teamNames = ["1학년 소속 교직원", "2학년 소속 교직원", "3학년 소속 교직원", "4학년 소속 교직원", "5학년 소속 교직원", "6학년 소속 교직원", "유치원 교무실 행정실 소속 교직원"];
     const teamIcons = ["⚔️", "🏹", "🔮", "🛡️", "🌿", "🧪", "✨"];
     const questNames = { jegi: "제기차기", disk: "플라잉디스크", ball1: "공 띄우기", ball2: "공 굴리기", pipe: "파이프라인" };
+    
     const questScripts = {
         jegi: "📜 퀘스트: [제기차기] - 제기에 마법을 걸어보세요! 신들린 발놀림이 필요합니다.",
         disk: "📜 퀘스트: [플라잉디스크] - 바람을 가르는 디스크! 목표를 향해 정확히 던지세요.",
@@ -127,34 +137,53 @@
         total: "📜 결과 발표: [통합 결산] - 모든 퀘스트가 끝났습니다. 영광의 주인공을 확인하세요!"
     };
 
-    let scoreData = JSON.parse(localStorage.getItem('bongdam_rpg_data')) || teamNames.map(() => ({ jegi: 0, disk: 0, ball1: 0, ball2: 0, pipe: 0, cheer: 0 }));
+    let scoreData = teamNames.map(() => ({ jegi: 0, disk: 0, ball1: 0, ball2: 0, pipe: 0, cheer: 0 }));
     let currentTab = 'jegi';
+
+    // ② 데이터베이스 변경 감지 (어느 기기에서든 수정되면 모든 화면 즉시 갱신)
+    db.ref("scores").on("value", (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            scoreData = data;
+        } else {
+            // 초기 데이터가 없는 경우 서버에 세팅
+            db.ref("scores").set(scoreData);
+        }
+        render();
+    });
 
     function render() {
         const grid = document.getElementById('main-grid');
-        if (!grid) return; grid.innerHTML = '';
+        if (!grid) return;
+        grid.innerHTML = '';
 
-        const tabScores = scoreData.map(t => t[currentTab]);
+        const tabScores = scoreData.map(t => t[currentTab] || 0);
         const maxTabScore = Math.max(...tabScores);
+        
         const eventWinners = {};
-        Object.keys(questNames).forEach(k => {
-            const scs = scoreData.map(t => t[k]);
-            const m = Math.max(...scs);
-            eventWinners[k] = m > 0 ? scs.map((s, idx) => s === m ? idx : -1).filter(idx => idx !== -1) : [];
+        Object.keys(questNames).forEach(key => {
+            const scores = scoreData.map(t => t[key] || 0);
+            const max = Math.max(...scores);
+            eventWinners[key] = (max > 0) ? scores.map((s, idx) => s === max ? idx : -1).filter(idx => idx !== -1) : [];
         });
 
-        const totals = scoreData.map(t => ({ game: t.jegi+t.disk+t.ball1+t.ball2+t.pipe, cheer: t.cheer, total: t.jegi+t.disk+t.ball1+t.ball2+t.pipe+t.cheer }));
+        const totals = scoreData.map(t => {
+            const gameScore = (t.jegi||0) + (t.disk||0) + (t.ball1||0) + (t.ball2||0) + (t.pipe||0);
+            const cheerScore = t.cheer || 0;
+            return { gameScore, cheerScore, total: gameScore + cheerScore };
+        });
 
         teamNames.forEach((name, i) => {
-            const displayScore = currentTab === 'total' ? totals[i].total : scoreData[i][currentTab];
-            const progress = Math.min(100, (displayScore / (currentTab === 'total' ? 1000 : 300)) * 100);
+            const displayScore = currentTab === 'total' ? totals[i].total : (scoreData[i][currentTab] || 0);
+            const maxGauge = currentTab === 'total' ? 1000 : 300;
+            const progress = Math.min(100, (displayScore / maxGauge) * 100);
             const isMVP = (['jegi','disk','ball1','ball2','pipe'].includes(currentTab)) && (maxTabScore > 0) && (tabScores[i] === maxTabScore);
 
-            let wonTxt = "";
+            let wonEvents = [];
             if(currentTab === 'total') {
-                const wonList = [];
-                Object.entries(eventWinners).forEach(([k, idxs]) => { if(idxs.includes(i)) wonList.push(questNames[k]); });
-                if(wonList.length > 0) wonTxt = `<span class="medal-badge">🥇 ${wonList.join(', ')} 우승</span>`;
+                Object.keys(questNames).forEach(k => {
+                    if(eventWinners[k].includes(i)) wonEvents.push(questNames[k]);
+                });
             }
 
             grid.innerHTML += `
@@ -170,22 +199,27 @@
                         <button class="btn-action btn-plus" onclick="updateScore(${i}, 10)">+10</button>
                         <button class="btn-action btn-plus" onclick="updateScore(${i}, 50)" style="background:var(--rpg-gold);color:black;">+50</button>
                     </div>` : `
-                    <div class="score-detail">경기 ${totals[i].game} + 응원 ${totals[i].cheer}${wonTxt}</div>`}
+                    <div class="score-detail">경기 ${totals[i].gameScore} + 응원 ${totals[i].cheerScore}${wonEvents.length>0?'<br><span class="medal-badge">🥇 '+wonEvents.join(', ')+' 우승</span>':''}</div>`}
                 </div>
             `;
         });
 
         const rankList = teamNames.map((name, i) => ({ name: name.replace('소속 교직원',''), score: totals[i].total })).sort((a,b) => b.score - a.score);
-        grid.innerHTML += `<div class="char-card rank-board"><div style="color:var(--rpg-blue); font-size:1.6rem; margin-bottom:12px; font-weight:bold;">📊 실시간 경기 순위</div><div style="width:100%">${rankList.map((item, idx) => `<div class="rank-item"><span style="color:${idx<3?'var(--rpg-gold)':'#fff'}; font-weight:bold;">${idx+1}위. ${item.name}</span><span>${item.score} 점</span></div>`).join('')}</div></div>`;
-        document.getElementById('total-gold').innerText = totals.reduce((acc, t) => acc + t.total, 0).toLocaleString();
+        grid.innerHTML += `<div class="char-card rank-board"><div style="color:var(--rpg-blue); font-size:1.6rem; margin-bottom:12px; font-weight:bold;">📊 실시간 경기 순위</div><div style="width:100%">${rankList.map((item, idx) => `<div class="rank-item"><span style="color:${idx<3?'var(--rpg-gold)':'#fff'}">${idx+1}위. ${item.name}</span><span>${item.score} 점</span></div>`).join('')}</div></div>`;
+        
+        const totalGold = totals.reduce((acc, t) => acc + t.total, 0);
+        document.getElementById('total-gold').innerText = totalGold.toLocaleString();
     }
 
+    // ③ 점수 수정 시 Firebase 서버에 직접 업로드 (수동 로컬 저장이 이제 필요 없음!)
     function updateScore(tIdx, val) {
-        scoreData[tIdx][currentTab] = Math.max(0, scoreData[tIdx][currentTab] + val);
-        render();
-        if(val > 0 && typeof confetti === 'function') {
+        let currentVal = scoreData[tIdx][currentTab] || 0;
+        scoreData[tIdx][currentTab] = Math.max(0, currentVal + val);
+        
+        db.ref("scores").set(scoreData); // 서버 전송 -> 연결된 모든 기기가 자동 반영 및 렌더링됨
+
+        if(val > 0) {
             confetti({ particleCount: 30, spread: 60, origin: { y: 0.8 } });
-            document.getElementById('notice').innerText = questScripts[currentTab] + ` [기록 갱신: +${val}]`;
         }
     }
 
@@ -197,13 +231,15 @@
         render();
     }
 
-    function saveData() { localStorage.setItem('bongdam_rpg_data', JSON.stringify(scoreData)); alert("💾 경기 기록이 안전하게 저장되었습니다."); }
-    function resetData() { if(confirm("🔄 모든 데이터를 리셋하시겠습니까?")) { scoreData = teamNames.map(() => ({ jegi: 0, disk: 0, ball1: 0, ball2: 0, pipe: 0, cheer: 0 })); localStorage.removeItem('bongdam_rpg_data'); render(); } }
+    function resetData() {
+        if(confirm("🔄 정말 전 서버의 모든 데이터를 리셋하시겠습니까?")) {
+            const freshData = teamNames.map(() => ({ jegi: 0, disk: 0, ball1: 0, ball2: 0, pipe: 0, cheer: 0 }));
+            db.ref("scores").set(freshData);
+        }
+    }
 
     let hp = 100;
-    setInterval(() => { if(hp > 0) { hp -= 0.02; const fill = document.getElementById('hp-fill'); if(fill) fill.style.width = hp + '%'; } }, 3000);
-
-    window.onload = function() { setTimeout(render, 300); };
+    setInterval(() => { if(hp > 0) { hp -= 0.02; document.getElementById('hp-fill').style.width = hp + '%'; } }, 3000);
 </script>
 </body>
 </html>
