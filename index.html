@@ -2,244 +2,184 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2026 봉담초 스승의 날 체육연수</title>
-    <link href="googleapis.com" rel="stylesheet">
-    <!-- 폭죽 라이브러리 및 Firebase 라이브러리 추가 -->
-    <script src="jsdelivr.net"></script>
-    <script src="gstatic.com"></script>
-    <script src="gstatic.com"></script>
+    <title>봉담초 점수판 - 응원 모드 포함 최종본</title>
     <style>
         :root {
-            --rpg-red: #ff4d4d; --rpg-gold: #ffcc00; --rpg-blue: #3498db;
-            --rpg-dark: #1a1a1a; --rpg-card: rgba(255,255,255,0.12);
-            --rpg-cheer: #a29bfe;
+            --bg-dark: #121212;
+            --card-bg: #222222;
+            --accent-yellow: #ffc107;
+            --accent-blue: #2196f3;
+            --accent-pink: #ff6b81; /* 응원 모드용 핑크 */
         }
 
         body {
-            font-family: 'Jua', sans-serif; background: var(--rpg-dark); color: white;
-            margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+            background-color: var(--bg-dark); color: white;
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            margin: 0; padding: 1vh 1vw;
+            height: 100vh; width: 100vw; box-sizing: border-box;
+            overflow: hidden; display: flex; flex-direction: column;
+            transition: background-color 0.5s ease;
         }
 
-        /* ① 헤더 */
-        .header { background: #000; border-bottom: 3px solid var(--rpg-gold); padding: 10px 30px; flex-shrink: 0; }
-        .status-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .hp-bar-bg { width: 250px; height: 18px; background: #333; border-radius: 20px; overflow: hidden; border: 2px solid #eee; }
-        .hp-bar-fill { width: 100%; height: 100%; background: var(--rpg-red); transition: width 1s linear; }
+        /* [상단바] */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; height: 8vh; padding: 0 2vw; margin-bottom: 1vh; }
+        .snack-area { display: flex; align-items: center; gap: 1vw; font-size: 2.5vh; font-weight: 800; margin-left: 8.5vw; }
+        .progress-bar { width: 14vw; height: 3.5vh; background: #333; border-radius: 2vh; border: 3px solid #ff4444; position: relative; overflow: visible; }
+        .progress-inner { height: 100%; background: linear-gradient(90deg, #ff4444, #ff8888); border-radius: 2vh; width: 100%; transition: width 1s linear; }
+        .chicken-icon { position: absolute; right: -10px; top: -1.5vh; font-size: 4vh; animation: bounce 0.5s infinite alternate; }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
 
-        .tabs { display: flex; gap: 8px; justify-content: center; }
-        .tab-btn {
-            background: #333; color: #888; border: none; padding: 12px 25px; border-radius: 15px 15px 0 0;
-            cursor: pointer; font-family: 'Jua'; font-size: 1.3rem; transition: 0.2s;
-        }
-        .tab-btn.active { background: var(--rpg-blue); color: white; transform: translateY(-2px); }
+        .total-score-area { font-size: 2.5vh; font-weight: 800; margin-right: 8.5vw; }
+        .total-val { color: var(--accent-yellow); font-size: 4.5vh; margin-left: 15px; text-shadow: 2px 2px 4px #000; }
 
-        /* ② 배틀 필드 */
-        .battle-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; padding: 15px 25px; min-height: 0; }
+        /* [헤더 & 탭] */
+        header { text-align: center; height: 15vh; display: flex; flex-direction: column; justify-content: center; }
+        .main-title { font-size: 5vh; color: var(--accent-yellow); font-weight: 900; margin-bottom: 1.5vh; text-shadow: 3px 3px 6px #000; }
+        .tabs { display: flex; justify-content: center; gap: 0.6vw; }
+        .tabs button { background: #2a2a2a; border: 2px solid #444; color: white; padding: 1.2vh 2vw; border-radius: 0.8vh; cursor: pointer; font-size: 2.2vh; font-weight: 800; }
+        
+        /* 탭 활성화 색상 분기 */
+        .tabs button.active { background: var(--accent-blue); border-color: var(--accent-blue); }
+        body.cheer-mode .tabs button.active { background: var(--accent-pink); border-color: var(--accent-pink); }
 
-        .char-card {
-            background: var(--rpg-card); border-radius: 30px; border: 3px solid #555;
-            padding: 15px; display: flex; flex-direction: column; align-items: center; position: relative;
-            justify-content: space-between; min-height: 0;
-        }
-        .char-card.mvp { border-color: var(--rpg-gold); box-shadow: 0 0 20px var(--rpg-gold); border-width: 4px; }
+        /* [카드 그리드] */
+        .grid-layout { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 1.5vh; flex: 1; margin-bottom: 1.5vh; }
+        .card { background: var(--card-bg); border-radius: 2vh; border: 3px solid #3d3d3d; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 1.5vh; box-sizing: border-box; transition: border-color 0.5s ease; }
+        
+        /* 응원 모드일 때 카드 테두리 핑크색으로 강조 */
+        body.cheer-mode .card { border-color: var(--accent-pink); }
 
-        /* 팀 이름 애니메이션 (살랑살랑 부유 효과) */
-        @keyframes teamNameFloat {
-            0% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
-            100% { transform: translateY(0); }
-        }
+        .card-top { display: flex; flex-direction: column; align-items: center; width: 100%; overflow: hidden; }
+        .team-icon { font-size: 4.5vh; margin-bottom: 0.5vh; }
+        .team-name { font-size: 1.5vw; color: #fff; font-weight: 900; text-align: center; height: 6vh; display: flex; align-items: center; justify-content: center; white-space: nowrap; letter-spacing: -0.05vw; text-shadow: 2px 2px 5px rgba(0,0,0,0.8); width: 100%; }
+        
+        /* 점수 색상 분기 */
+        .team-score { font-size: 8.5vh; font-weight: 900; color: var(--accent-yellow); line-height: 1; margin: 0.5vh 0; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 4px 4px 10px rgba(0,0,0,1); }
+        body.cheer-mode .team-score { color: var(--accent-pink); }
 
-        .team-name { 
-            font-size: 1.3rem !important; font-weight: bold; color: #fff; 
-            text-align: center; line-height: 1.3; height: 2.8em; display: flex; align-items: center; 
-            animation: teamNameFloat 2.5s infinite ease-in-out;
-        }
+        .controls { display: flex; gap: 0.4vw; width: 100%; margin-top: auto; }
+        .controls button { flex: 1; border: none; padding: 1.2vh 0; border-radius: 0.5vh; font-weight: 900; cursor: pointer; color: white; font-size: 1.8vh; box-shadow: 0 3px 0 #000; }
+        .btn-m10 { background: #444; } 
+        
+        /* 응원 모드일 때 점수 버튼 핑크색으로 변경 */
+        .btn-p10 { background: var(--accent-blue); } 
+        body.cheer-mode .btn-p10 { background: var(--accent-pink); }
+        
+        .btn-p50 { background: var(--accent-yellow); color: black; }
 
-        .score-num { font-size: 4.5rem; color: var(--rpg-gold); font-family: 'Black Han Sans'; line-height: 1; margin: 5px 0; }
-        .score-detail { font-size: 1rem; color: #ddd; background: rgba(0,0,0,0.5); padding: 8px 15px; border-radius: 15px; border: 1.5px solid #555; width: 95%; text-align: center; font-weight: bold; }
+        /* [순위표] */
+        .ranking-card { background: #0a0a0a; border: 3px solid var(--accent-blue); align-items: stretch; padding: 1.5vh; transition: border-color 0.5s ease; }
+        body.cheer-mode .ranking-card { border-color: var(--accent-pink); }
+        
+        .ranking-header { font-size: 2.5vh; color: var(--accent-blue); margin-bottom: 1vh; font-weight: 900; text-align: center; }
+        body.cheer-mode .ranking-header { color: var(--accent-pink); }
+        
+        .ranking-list { font-size: 1.8vh; border-top: 2px solid #333; height: 100%; display: flex; flex-direction: column; justify-content: space-around; }
+        .ranking-row { display: flex; justify-content: space-between; padding: 0.4vh 0; border-bottom: 1px solid #222; font-weight: bold; }
 
-        .exp-bar-bg { width: 100%; height: 22px; background: #222; border-radius: 11px; overflow: hidden; border: 2px solid #666; margin: 10px 0; }
-        .exp-bar-fill { height: 100%; background: var(--rpg-blue); border-radius: inherit; width: 0%; transition: width 0.3s; }
-
-        /* ③ 푸터 */
-        .footer { height: 75px; background: #000; border-top: 3px solid var(--rpg-gold); display: flex; align-items: center; padding: 0 40px; justify-content: space-between; flex-shrink: 0; }
-        #notice { font-size: 1.5rem !important; color: #fff !important; font-weight: bold; flex: 1; }
-
-        .btn-group { display: flex; gap: 6px; width: 100%; }
-        .btn-action { flex: 1; padding: 12px; border: none; border-radius: 15px; font-family: 'Jua'; cursor: pointer; color: white; background: #444; font-size: 1.2rem; }
-        .btn-plus { background: var(--rpg-blue); }
-        .system-btn { background: #222; color: #666; border: 1px solid #444; padding: 5px 15px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
-
-        .mvp-mark { position: absolute; top: 10px; right: 10px; background: var(--rpg-gold); color: black; padding: 6px 15px; border-radius: 12px; font-weight: bold; display: none; font-size: 1.1rem; border: 2px solid white; z-index: 10; }
-        .char-card.mvp .mvp-mark { display: block; animation: bounce 0.5s infinite alternate; }
-        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-4px); } }
-
-        .rank-board { background: rgba(0,0,0,0.6); border: 3px solid var(--rpg-blue); justify-content: flex-start !important; }
-        .rank-item { display: flex; justify-content: space-between; width: 100%; padding: 6px 0; border-bottom: 1px solid #444; font-size: 1.3rem; font-weight: bold; }
-        .medal-badge { color: var(--rpg-gold); display: block; margin-top: 5px; font-weight: bold; font-size: 1rem; }
-        #loading-msg { grid-column: span 4; text-align: center; padding-top: 100px; font-size: 2rem; color: var(--rpg-gold); }
+        footer { height: 7vh; border-top: 3px solid var(--accent-yellow); padding: 0 2vw; display: flex; justify-content: space-between; align-items: center; background: black; transition: border-color 0.5s ease; }
+        body.cheer-mode footer { border-top-color: var(--accent-pink); }
+        
+        .quest-area { font-size: 2.2vh; font-weight: bold; }
+        .sys-btn { padding: 0.4vh 0.8vw; font-size: 1.3vh; cursor: pointer; background: #333; color: #ccc; border: 1px solid #555; border-radius: 4px; }
     </style>
 </head>
-<body>
+<body id="mainBody">
 
-<div class="header">
-    <div class="status-top">
-        <div class="hp-container">
-            <span style="font-size: 0.8rem; color: #ff85a1; font-weight: bold;">단합대회 간식타임까지 잔여 시간</span>
-            <div class="hp-bar-bg"><div class="hp-bar-fill" id="hp-fill"></div></div>
-        </div>
-        <div style="font-family: 'Black Han Sans'; font-size: 2.2rem; color: var(--rpg-gold); text-shadow: 3px 3px 0 black;">봉담초 스승의 날 체육연수 : 단합의 장</div>
-        <div style="font-size: 1.6rem; font-weight: bold;">봉담초 교직원 전체 단합점수: <span id="total-gold" style="color:var(--rpg-gold)">0</span></div>
+<div class="top-bar">
+    <div class="snack-area">
+        <span>🍗 간식 타임</span>
+        <div class="progress-bar"><div id="snackProgress" class="progress-inner"></div><div class="chicken-icon">🍗</div></div>
     </div>
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('jegi', this)">제기차기</button>
-        <button class="tab-btn" onclick="switchTab('disk', this)">플라잉디스크</button>
-        <button class="tab-btn" onclick="switchTab('ball1', this)">공 띄우기</button>
-        <button class="tab-btn" onclick="switchTab('ball2', this)">공 굴리기</button>
-        <button class="tab-btn" onclick="switchTab('pipe', this)">파이프라인</button>
-        <button class="tab-btn cheer-tab" onclick="switchTab('cheer', this)" style="color:var(--rpg-cheer)">📣 응원 점수</button>
-        <button class="tab-btn" onclick="switchTab('total', this)" style="border-left: 2px solid #555;">📊 통합 스코어</button>
-    </div>
+    <div class="total-score-area">봉담초 전체 단합점수: <span id="totalGroupScore" class="total-val">0</span></div>
 </div>
 
-<div class="battle-grid" id="main-grid">
-    <div id="loading-msg">⚔️ 실시간 전장 데이터를 동기화 중입니다... ⚔️</div>
-</div>
+<header>
+    <div class="main-title">봉담초 스승의 날 체육연수 : 단합의 장</div>
+    <div class="tabs" id="tabGroup"></div>
+</header>
 
-<div class="footer">
-    <div id="notice">📜 퀘스트 시작: [제기차기] - 제기에 마법을 걸어보세요! 신들린 발놀림이 필요합니다.</div>
-    <div class="admin-controls">
-        <button class="system-btn" onclick="resetData()">🔄 전면 리셋</button>
+<div class="grid-layout" id="mainGrid"></div>
+
+<footer>
+    <div class="quest-area" id="footerMsg"></div>
+    <div>
+        <button class="sys-btn" onclick="saveData()">저장</button>
+        <button class="sys-btn" onclick="resetData()">리셋</button>
     </div>
-</div>
+</footer>
 
 <script>
-    // ① 보내주신 Firebase 주소 연동 세팅
-    const firebaseConfig = {
-        databaseURL: "https://bongbongbong-74988-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    const teamNames = ["1학년", "2학년", "3학년", "4학년", "5학년", "6학년", "유치원 행정실 교무실"];
+    const icons = ["⚔️", "🏹", "🔮", "🛡️", "🌿", "🧪", "✨"];
+    const games = ["제기차기", "플라잉디스크", "공 띄우기", "공 굴리기", "파이프라인", "응원 점수", "통합 스코어"];
+    const gameMentions = {
+        "제기차기": "제기에 마법을 걸어보세요! 신들린 발놀림이 필요합니다.",
+        "플라잉디스크": "정확한 투구! 디스크가 허공을 가릅니다.",
+        "공 띄우기": "협동심의 끝판왕! 공이 바닥에 떨어지지 않게 하세요.",
+        "공 굴리기": "타이밍이 생명! 팀원들과 호흡을 맞춰 굴려보세요.",
+        "파이프라인": "끊기지 않는 흐름! 집중력이 필요합니다.",
+        "응원 점수": "지금은 응원 시간! 가장 열정적인 팀에게 점수를 드립니다!",
+        "통합 스코어": "최종 결과를 확인하세요! 모두 고생하셨습니다."
     };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
 
-    const teamNames = ["1학년 소속 교직원", "2학년 소속 교직원", "3학년 소속 교직원", "4학년 소속 교직원", "5학년 소속 교직원", "6학년 소속 교직원", "유치원 교무실 행정실 소속 교직원"];
-    const teamIcons = ["⚔️", "🏹", "🔮", "🛡️", "🌿", "🧪", "✨"];
-    const questNames = { jegi: "제기차기", disk: "플라잉디스크", ball1: "공 띄우기", ball2: "공 굴리기", pipe: "파이프라인" };
+    let currentTab = "제기차기";
+    let scoreData = JSON.parse(localStorage.getItem('bongdamScore')) || {};
+    games.forEach(g => { if(!scoreData[g]) scoreData[g] = new Array(7).fill(0); });
+
+    const TOTAL_TIME = 90 * 60; 
+    let timeLeft = TOTAL_TIME;
+    function startTimer() {
+        const bar = document.getElementById('snackProgress');
+        setInterval(() => { if (timeLeft > 0) { timeLeft--; bar.style.width = (timeLeft / TOTAL_TIME * 100) + "%"; } }, 1000);
+    }
+
+    function init() { renderTabs(); renderGrid(); setTab(currentTab); startTimer(); }
     
-    const questScripts = {
-        jegi: "📜 퀘스트: [제기차기] - 제기에 마법을 걸어보세요! 신들린 발놀림이 필요합니다.",
-        disk: "📜 퀘스트: [플라잉디스크] - 바람을 가르는 디스크! 목표를 향해 정확히 던지세요.",
-        ball1: "📜 퀘스트: [공 띄우기] - 집중력이 생명입니다! 공이 바닥에 닿지 않도록 하세요.",
-        ball2: "📜 퀘스트: [공 굴리기] - 거대한 구체를 함께 굴리세요! 팀원들과의 호흡이 핵심입니다.",
-        pipe: "📜 퀘스트: [파이프라인] - 에너지가 멈추지 않도록 관을 연결하세요! 타이밍이 생명입니다.",
-        cheer: "📜 보너스: [응원전] - 뜨거운 함성으로 용사들의 사기를 북돋아주세요!",
-        total: "📜 결과 발표: [통합 결산] - 모든 퀘스트가 끝났습니다. 영광의 주인공을 확인하세요!"
-    };
+    function renderTabs() { 
+        document.getElementById('tabGroup').innerHTML = games.map(g => `<button class="${g===currentTab?'active':''}" onclick="setTab('${g}')">${g}</button>`).join(''); 
+    }
 
-    let scoreData = teamNames.map(() => ({ jegi: 0, disk: 0, ball1: 0, ball2: 0, pipe: 0, cheer: 0 }));
-    let currentTab = 'jegi';
-
-    // ② 데이터베이스 변경 감지 (어느 기기에서든 수정되면 모든 화면 즉시 갱신)
-    db.ref("scores").on("value", (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-            scoreData = data;
+    function setTab(game) { 
+        currentTab = game; 
+        const body = document.getElementById('mainBody');
+        
+        // 응원 점수 탭일 때 cheer-mode 클래스 추가/제거
+        if (game === "응원 점수") {
+            body.classList.add('cheer-mode');
         } else {
-            // 초기 데이터가 없는 경우 서버에 세팅
-            db.ref("scores").set(scoreData);
+            body.classList.remove('cheer-mode');
         }
-        render();
-    });
-
-    function render() {
-        const grid = document.getElementById('main-grid');
-        if (!grid) return;
-        grid.innerHTML = '';
-
-        const tabScores = scoreData.map(t => t[currentTab] || 0);
-        const maxTabScore = Math.max(...tabScores);
         
-        const eventWinners = {};
-        Object.keys(questNames).forEach(key => {
-            const scores = scoreData.map(t => t[key] || 0);
-            const max = Math.max(...scores);
-            eventWinners[key] = (max > 0) ? scores.map((s, idx) => s === max ? idx : -1).filter(idx => idx !== -1) : [];
-        });
-
-        const totals = scoreData.map(t => {
-            const gameScore = (t.jegi||0) + (t.disk||0) + (t.ball1||0) + (t.ball2||0) + (t.pipe||0);
-            const cheerScore = t.cheer || 0;
-            return { gameScore, cheerScore, total: gameScore + cheerScore };
-        });
-
+        document.getElementById('footerMsg').innerHTML = `<span style="color:var(--accent-yellow)">■ [${game}]</span> ${gameMentions[game]}`; 
+        renderTabs(); 
+        renderGrid(); 
+    }
+    
+    function renderGrid() {
+        const grid = document.getElementById('mainGrid'); grid.innerHTML = '';
+        const isTotal = currentTab === "통합 스코어";
         teamNames.forEach((name, i) => {
-            const displayScore = currentTab === 'total' ? totals[i].total : (scoreData[i][currentTab] || 0);
-            const maxGauge = currentTab === 'total' ? 1000 : 300;
-            const progress = Math.min(100, (displayScore / maxGauge) * 100);
-            const isMVP = (['jegi','disk','ball1','ball2','pipe'].includes(currentTab)) && (maxTabScore > 0) && (tabScores[i] === maxTabScore);
-
-            let wonEvents = [];
-            if(currentTab === 'total') {
-                Object.keys(questNames).forEach(k => {
-                    if(eventWinners[k].includes(i)) wonEvents.push(questNames[k]);
-                });
-            }
-
-            grid.innerHTML += `
-                <div class="char-card ${isMVP ? 'mvp' : ''}">
-                    <div class="mvp-mark">MVP</div>
-                    <div style="font-size: 3.5rem; margin-top:10px;">${teamIcons[i]}</div>
-                    <div class="team-name">${name}</div>
-                    <div class="exp-bar-bg"><div class="exp-bar-fill" style="width: ${progress}%; background: ${currentTab === 'cheer' ? 'var(--rpg-cheer)' : 'var(--rpg-blue)'}"></div></div>
-                    <div class="score-num">${displayScore}</div>
-                    ${currentTab !== 'total' ? `
-                    <div class="btn-group">
-                        <button class="btn-action" onclick="updateScore(${i}, -10)">-10</button>
-                        <button class="btn-action btn-plus" onclick="updateScore(${i}, 10)">+10</button>
-                        <button class="btn-action btn-plus" onclick="updateScore(${i}, 50)" style="background:var(--rpg-gold);color:black;">+50</button>
-                    </div>` : `
-                    <div class="score-detail">경기 ${totals[i].gameScore} + 응원 ${totals[i].cheerScore}${wonEvents.length>0?'<br><span class="medal-badge">🥇 '+wonEvents.join(', ')+' 우승</span>':''}</div>`}
-                </div>
-            `;
+            let gameTotal = games.filter(g => g !== "통합 스코어" && g !== "응원 점수").reduce((a, b) => a + scoreData[b][i], 0);
+            let cheer = scoreData["응원 점수"][i];
+            let score = isTotal ? (gameTotal + cheer) : scoreData[currentTab][i];
+            let winners = [];
+            games.filter(g => g !== "통합 스코어" && g !== "응원 점수").forEach(g => { if (Math.max(...scoreData[g]) > 0 && scoreData[g][i] === Math.max(...scoreData[g])) winners.push(g); });
+            const card = document.createElement('div'); card.className = 'card';
+            card.innerHTML = `<div class="card-top"><div class="team-icon">${icons[i]}</div><div class="team-name">${name} 소속 교직원</div><div class="team-score">${score}</div></div>${isTotal ? `<div style="font-size:1.8vh; color:#888">경기 ${gameTotal} + 응원 ${cheer}</div><div style="display:flex; flex-wrap:wrap; justify-content:center; gap:3px; margin-top:5px">${winners.map(w => `<span style="font-size:1.4vh; color:#fff; background:var(--accent-blue); padding:3px 8px; border-radius:10px; font-weight:bold">🏅${w}</span>`).join('')}</div>` : `<div class="controls"><button class="btn-m10" onclick="updateScore(${i},-10)">-10</button><button class="btn-p10" onclick="updateScore(${i},10)">+10</button><button class="btn-p50" onclick="updateScore(${i},50)">+50</button></div>`}`;
+            grid.appendChild(card);
         });
-
-        const rankList = teamNames.map((name, i) => ({ name: name.replace('소속 교직원',''), score: totals[i].total })).sort((a,b) => b.score - a.score);
-        grid.innerHTML += `<div class="char-card rank-board"><div style="color:var(--rpg-blue); font-size:1.6rem; margin-bottom:12px; font-weight:bold;">📊 실시간 경기 순위</div><div style="width:100%">${rankList.map((item, idx) => `<div class="rank-item"><span style="color:${idx<3?'var(--rpg-gold)':'#fff'}">${idx+1}위. ${item.name}</span><span>${item.score} 점</span></div>`).join('')}</div></div>`;
-        
-        const totalGold = totals.reduce((acc, t) => acc + t.total, 0);
-        document.getElementById('total-gold').innerText = totalGold.toLocaleString();
+        const rankData = teamNames.map((name, i) => ({ name, s: games.filter(g=>g!=="통합 스코어").reduce((a,b)=>a+scoreData[b][i],0) })).sort((a,b)=>b.s-a.s);
+        document.getElementById('totalGroupScore').innerText = rankData.reduce((a,b)=>a+b.s, 0);
+        const rankCard = document.createElement('div'); rankCard.className = 'card ranking-card';
+        rankCard.innerHTML = `<div class="ranking-header">📊 실시간 순위</div><div class="ranking-list">${rankData.map((d,idx)=>`<div class="ranking-row"><span>${idx+1}위. ${d.name}</span><span>${d.s}점</span></div>`).join('')}</div>`;
+        grid.appendChild(rankCard);
     }
 
-    // ③ 점수 수정 시 Firebase 서버에 직접 업로드 (수동 로컬 저장이 이제 필요 없음!)
-    function updateScore(tIdx, val) {
-        let currentVal = scoreData[tIdx][currentTab] || 0;
-        scoreData[tIdx][currentTab] = Math.max(0, currentVal + val);
-        
-        db.ref("scores").set(scoreData); // 서버 전송 -> 연결된 모든 기기가 자동 반영 및 렌더링됨
-
-        if(val > 0) {
-            confetti({ particleCount: 30, spread: 60, origin: { y: 0.8 } });
-        }
-    }
-
-    function switchTab(tab, btn) {
-        currentTab = tab;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('notice').innerText = questScripts[tab];
-        render();
-    }
-
-    function resetData() {
-        if(confirm("🔄 정말 전 서버의 모든 데이터를 리셋하시겠습니까?")) {
-            const freshData = teamNames.map(() => ({ jegi: 0, disk: 0, ball1: 0, ball2: 0, pipe: 0, cheer: 0 }));
-            db.ref("scores").set(freshData);
-        }
-    }
-
-    let hp = 100;
-    setInterval(() => { if(hp > 0) { hp -= 0.02; document.getElementById('hp-fill').style.width = hp + '%'; } }, 3000);
+    window.updateScore = (idx, v) => { scoreData[currentTab][idx] = Math.max(0, scoreData[currentTab][idx]+v); renderGrid(); };
+    window.saveData = () => { localStorage.setItem('bongdamScore', JSON.stringify(scoreData)); alert("저장됨!"); };
+    window.resetData = () => { if(confirm("리셋?")) { localStorage.removeItem('bongdamScore'); location.reload(); } };
+    init();
 </script>
 </body>
 </html>
